@@ -286,20 +286,15 @@ function baum(x,t,nacht){
 }
 
 // Was auf dem Boden wächst: Herzen im Schnee, Blumen, Pilze und Laub
+const BLEIBT = 30000; // so lange (ms) bleibt Gepflanztes
 function gewaechs(b,t,nacht){
   const w = b.ab ? Math.min(1,(t-b.ab)/700) : Math.min(1,Math.max(0,(t-300-b.x*1200)/700));
   if (w<=0) return;
-  const x=b.x*W, y=b.y, s=b.gr*(.75+b.t*.5)*(w+Math.sin(w*Math.PI)*.25);
+  const weg = b.ab ? Math.max(0,Math.min(1,(BLEIBT-(t-b.ab))/6000)) : 1; // zuschneien bzw. verwelken
+  const x=b.x*W, y=b.y, s=b.gr*(.75+b.t*.5)*(w+Math.sin(w*Math.PI)*.25)*(jz===0?.8+.2*weg:weg);
+  c.globalAlpha=jz===0?weg:Math.min(1,weg*2);
   if (jz===0){
     const [rand,tief,grund] = nacht ? ["#dbe4f3","#7082aa","#8c9dc2"] : zeit==="abend" ? ["#fffafa","#bfa9bb","#d6c3cf"] : ["#ffffff","#a9bdcd","#cbd9e3"];
-    if (b.ab){ // getippt: Pfotenabdrücke laufen ein Herz ab
-      const n=Math.min(18,Math.floor((t-b.ab)/85)), g=1.5*(.8+b.t*.45);
-      for (let i=0;i<n;i++){
-        const a=Math.PI+(i+.5)/18*6.283, u=x+16*Math.sin(a)**3*g, v=y-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*g*.62;
-        c.fillStyle=rand; oval(u,v+1.1,3.1*g*.75,2.1*g*.75); c.fillStyle=tief; oval(u,v,2.8*g*.75,1.8*g*.75); c.fillStyle=grund; oval(u,v+.6,1.9*g*.75,1.1*g*.75);
-      }
-      return;
-    }
     herzform(x,y+1.6,1.3*s,rand,.88*s); herzform(x,y,1.25*s,tief,.84*s); herzform(x,y+1.3,1.08*s,grund,.7*s);
     return;
   }
@@ -377,6 +372,36 @@ function falter(t,i){
   c.fillStyle="#3b2a2e"; oval(x,y,1.1,5);
 }
 
+function wolke(x,y,g,f){ c.fillStyle=f; c.beginPath(); for (const [a,b,q] of [[-24,4,11],[-9,-3,16],[9,-6,18],[26,3,12]]){ c.moveTo(x+(a+q)*g,y+b*g); c.arc(x+a*g,y+b*g,q*g,0,7); } c.rect(x-24*g,y+2*g,50*g,13*g); c.fill(); }
+function vogel(x,y,g,f){ c.beginPath(); c.moveTo(x-8*g,y-5*g*f); c.quadraticCurveTo(x-3*g,y-3*g*f,x,y); c.quadraticCurveTo(x+3*g,y-3*g*f,x+8*g,y-5*g*f); c.stroke(); }
+function himmel(t,nacht){
+  if (nacht && jz===0){ // Polarlicht
+    for (let k=0;k<2;k++){ const y=H*(.55+k*.035), g=c.createLinearGradient(0,y-55,0,y+18), f=["#7fe3b8","#9aa8f0"][k];
+      g.addColorStop(0,f+"00"); g.addColorStop(.75,f+"66"); g.addColorStop(1,f+"00"); c.fillStyle=g; c.globalAlpha=.55+.4*Math.sin(t/3100+k*2);
+      c.beginPath(); for (let x=0;x<=W+10;x+=10) c.lineTo(x,y-46+Math.sin(x/70+t/2600+k)*11); for (let x=W+10;x>=0;x-=10) c.lineTo(x,y+20); c.fill(); }
+    c.globalAlpha=1;
+  }
+  const f=nacht?"#8c9ac23a":zeit==="abend"?"#fff1e4a6":"#ffffffc4";
+  [[.05,24,.62,1.5],[.7,30,.8,1],[.3,H*.535,.75,1.2],[.85,H*.6,1,.8]].forEach(([a,y,g,v])=>wolke(mod(a+t/75000*v,1.5)*W-W*.22,y+Math.sin(t/4000+a*9)*3,g,f));
+  // Vogelzug: alle 26 Sekunden, Frühling und Herbst als großer Keil
+  if (!nacht){
+    const T=26000, q=mod(t+T-4000,T)/13000, e=Math.floor((t+T-4000)/T);
+    if (q<1){ const re=e%2?1:-1, gx=re>0?q*(W+200)-90:W+90-q*(W+200), gy=H*(.515+mod(e*.37,1)*.045), n=jz%2?9:4;
+      c.strokeStyle=zeit==="abend"?"#5d4350":"#50626e"; c.lineWidth=1.7; c.lineCap="round";
+      for (let i=0;i<n;i++){ const z=Math.ceil(i/2); vogel(gx-re*z*13,gy+(i%2?1:-1)*z*6+Math.sin(t/700+i)*2,.8,Math.sin(t/130+i*.8)); } }
+    if (jz===1||jz===2){ // Heißluftballon
+      const x=mod(t/70000+.12,1.3)*W-W*.15, y=H*.575+Math.sin(t/2600)*6;
+      c.strokeStyle="#7a5a45"; c.lineWidth=1; c.beginPath(); c.moveTo(x-7,y+13); c.lineTo(x-4,y+24); c.moveTo(x+7,y+13); c.lineTo(x+4,y+24); c.stroke();
+      c.fillStyle="#8a5a2b"; c.fillRect(x-4.5,y+23,9,6);
+      const huelle=()=>{ c.beginPath(); c.arc(x,y,17,Math.PI*.86,Math.PI*.14); c.quadraticCurveTo(x+11,y+14,x+6,y+17); c.lineTo(x-6,y+17); c.quadraticCurveTo(x-11,y+14,x-16,y+7); };
+      c.save(); huelle(); c.clip(); c.fillStyle="#c8405b"; c.fillRect(x-20,y-20,40,40); c.fillStyle="#fffaf0"; oval(x,y,10.5,24); c.fillStyle="#f2c14e"; oval(x,y,4,24); c.restore();
+    }
+  } else if (jz===2||jz===3){ // Fledermäuse
+    c.fillStyle="#171427"; for (let i=0;i<2;i++){ const x=W*(.5+.55*Math.sin(t/3700+i*2.6)), y=H*(.55+.045*Math.sin(t/900+i*2)), a=Math.sin(t/75+i)*4;
+      c.beginPath(); c.moveTo(x,y-2); c.quadraticCurveTo(x+5,y-6-a,x+11,y-3-a); c.quadraticCurveTo(x+7,y-1,x+5,y+2); c.lineTo(x,y+4); c.lineTo(x-5,y+2); c.quadraticCurveTo(x-7,y-1,x-11,y-3-a); c.quadraticCurveTo(x-5,y-6-a,x,y-2); c.fill(); }
+  }
+}
+
 function malen(t){
   const dt=Math.min(50,t-letzte||16)/16; letzte=t;
   const nacht = zeit==="nacht", v = c.createLinearGradient(0,0,0,H*.85);
@@ -398,10 +423,7 @@ function malen(t){
     kreis(sx,sy,27,jz===0?"#f7dc9a":"#f2c14e");
     c.save(); c.translate(sx,sy); c.rotate(t/9000); c.setLineDash([5,4]); c.lineWidth=1.8; c.strokeStyle="#fffaf0"; c.beginPath(); c.arc(0,0,21,0,7); c.stroke(); c.restore();
   }
-  if (!nacht) for (let i=0;i<3;i++){
-    const x=mod(i*.4+t/110000*(1+i*.3),1.4)*W-W*.2, y=34+i*H*.21;
-    c.fillStyle="#fffaf0cc"; c.beginPath(); c.arc(x-20,y+3,13,0,7); c.arc(x,y-4,19,0,7); c.arc(x+22,y+3,14,0,7); c.fill();
-  }
+  himmel(t,nacht);
   const licht = monat===11 || (monat===0 && tagImMonat<7);
   tanne(W*.8,74,nacht,t,false); tanne(W*.96,86,nacht,t,false); tanne(W*.88,112,nacht,t,licht); baum(W*.13,t,nacht);
   for (let k=0;k<2;k++){
@@ -414,11 +436,12 @@ function malen(t){
     oval(p.x-9*p.r,p.y-3,4.5,1.7); oval(p.x-9*p.r,p.y+2,4.5,1.7); oval(p.x+7*p.r,p.y-1,2.2,1.5); oval(p.x+12*p.r,p.y+1,2.2,1.5); c.globalAlpha=1;
   }
   haseLaufen(t);
+  neue=neue.filter(b=>t-b.ab<BLEIBT);
   const hy=bodenY(hase.x,hase.t), dinge=blumen.slice(0,[75,90,90,70][jz]).concat(neue);
   for (const b of dinge) b.y=bodenY(b.x*W,b.t);
   dinge.sort((p,q)=>p.y-q.y);
   let gemalt=false;
-  for (const b of dinge){ if (!gemalt && b.y>hy && jz!==0){ haseMalen(t,nacht); gemalt=true; } gewaechs(b,t,nacht); }
+  for (const b of dinge){ if (!gemalt && b.y>hy && jz!==0){ haseMalen(t,nacht); gemalt=true; } gewaechs(b,t,nacht); c.globalAlpha=1; }
   if (!gemalt) haseMalen(t,nacht);
   if (jz===0 && !hase.hop && !hase.salto && t-atemzug>2700){ atemzug=t; const q=hasenGr(); brocken.push({x:hase.x+hase.r*25*q,y:hy-24*q,vx:hase.r*.22,vy:-.13,r:2,f:nacht?"#dfe6f5":"#bccddb",z:t,l:1700,g:0,w:.07}); }
   brocken=brocken.filter(p=>t-p.z<p.l);
@@ -445,7 +468,7 @@ function lauf(t){ malen(t); requestAnimationFrame(lauf); }
 // ----- Antippen: pflanzen, Hase kitzeln, Finger durch die Flocken -----
 let gewuenscht = false, gepflanzt = 0, gekitzelt = 0, neue = [];
 const PFLANZ = [
-  ["Spuren im Schnee, nur für dich.","Noch ein Herz. Ganz leise gehoppelt.","Das schmilzt nicht. Versprochen.","So warm war Schnee noch nie."],
+  ["Spuren im Schnee, nur für dich.","Noch ein Herz. Ganz leise gehoppelt.","Schneit es zu, malst du einfach ein neues.","So warm war Schnee noch nie."],
   ["Oh, eine Blume!","Noch eine. Für dich.","Hier wird es immer schöner.","Du hast einen grünen Daumen."],
   ["Eine Sommerblume!","Die Falter freuen sich.","Riechst du das? Sommer.","Noch eine für den Strauß."],
   ["Oh, etwas für die Herbstsammlung!","Raschel, raschel.","So ein schöner Fund.","Das kommt in den Korb."]];
@@ -479,6 +502,10 @@ for (const s of document.querySelectorAll(".seite")){
   d.onclick=()=>{ if (d.classList.contains("weg")) return; d.classList.add("weg"); $("hinweis").textContent="Huch, eine Dachlawine!"; hasenSprung(); setTimeout(()=>d.classList.remove("weg"),7000); };
   s.append(d);
 }
+
+// Hinweise verschwinden nach einer Weile wieder
+const START_HINWEIS=$("hinweis").textContent; let hinweisUhr;
+new MutationObserver(()=>{ clearTimeout(hinweisUhr); if ($("hinweis").textContent!==START_HINWEIS) hinweisUhr=setTimeout(()=>{$("hinweis").textContent=START_HINWEIS;},7000); }).observe($("hinweis"),{childList:true});
 
 // ----- Herz festhalten: Umarmung -----
 function herzen(n, weit, hx, hy){
