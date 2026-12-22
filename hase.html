@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Post vom Hasen</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{background:#dfe5d3}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
+ padding:3.5rem 1.25rem 24vh;color:#3b2a2e;font-family:Georgia,"Iowan Old Style",serif;text-align:center;overflow-x:hidden;touch-action:manipulation}
+#szene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.karte{width:100%;max-width:25rem;perspective:1200px}
+.dreh{display:grid;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+.dreh.um{transform:rotateY(180deg)}
+.seite{grid-area:1/1;position:relative;background:#fffaf0;border-radius:2rem;padding:2.4rem 1.9rem 2rem;min-height:18rem;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.2rem;
+ box-shadow:0 .7rem 1.8rem #2b30302e;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.hinten{transform:rotateY(180deg);background:#b5475c;color:#fffaf0}
+.naht{position:absolute;inset:.7rem;width:calc(100% - 1.4rem);height:calc(100% - 1.4rem);pointer-events:none;overflow:visible}
+.naht rect{width:100%;height:100%;fill:none}
+.stich{stroke:#b5475c;stroke-width:2.5;stroke-dasharray:9 6;stroke-linecap:round}
+.hinten .stich{stroke:#fffaf0}
+.faden{stroke:#fff;stroke-width:12;stroke-dasharray:1;animation:naehen 2.6s ease-in-out both}
+@keyframes naehen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.schnee{display:none;position:absolute;left:0;right:0;top:-.95rem;height:2.7rem;cursor:pointer;filter:drop-shadow(0 2px 2px #6b82993d);transition:transform .7s ease-in,opacity .7s ease-in}
+.schnee svg{width:100%;height:100%;display:block}
+.winter .schnee{display:block}
+.schnee.weg{transform:translateY(16rem) rotate(4deg);opacity:0;pointer-events:none}
+#jahr{position:fixed;z-index:9;left:0;right:0;top:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;padding:.4rem;background:#fffaf0ee}
+#jahr button{padding:.55rem .6rem;border-radius:.6rem;font-size:.95rem}#jahr button.an{background:#b5475c;color:#fffaf0}
+.klein{font-size:1.05rem;color:#6b5155}.hinten .klein{color:#fffaf0}
+.gross{font-size:1.6rem;line-height:1.35;font-weight:400;text-wrap:balance}
+.wort{display:inline-block;animation:auf .5s ease-out both}
+@keyframes auf{from{opacity:0;transform:translateY(.5em)}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #3b2a2e;outline-offset:2px}
+.link{font-size:1.05rem;text-decoration:underline;text-underline-offset:.25em;padding:.5rem;min-height:2.75rem;border-radius:.6rem}
+#herz{width:7rem;height:7rem;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:50%;padding:0}
+#herz svg{width:100%;display:block;overflow:visible;pointer-events:none}
+#hz{transform-origin:60px 60px;animation:puls 2.4s ease-in-out infinite}
+.halt #hz{animation:puls .5s ease-in-out infinite}
+@keyframes puls{50%{transform:scale(1.07)}}
+#ring{fill:none;stroke:#b5475c;stroke-width:6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+#hinweis{background:#fffaf0;border-radius:2rem;padding:.45rem 1.1rem;font-size:1rem}
+.flug{position:fixed;z-index:5;pointer-events:none;color:#c8405b;animation:hoch 2s ease-out both}
+@keyframes hoch{from{transform:scale(.4)}to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){.flug{display:none}.wort,.faden,#hz,.halt #hz{animation:none}.dreh{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="szene" aria-hidden="true"></canvas>
+<main class="karte"><div class="dreh" id="dreh">
+ <section class="seite" id="vorn">
+  <svg class="naht" aria-hidden="true"><mask id="m" maskUnits="userSpaceOnUse" x="-20" y="-20" width="600" height="1200"><rect class="faden" rx="22" pathLength="1"/></mask><g mask="url(#m)"><rect class="stich" rx="22"/></g></svg>
+  <p class="klein" id="gruss"></p><h1 class="gross" id="spruch"></h1>
+  <div><p class="klein" id="von"></p><button class="link" id="zumGutschein" hidden>Gutschein ansehen</button></div>
+ </section>
+ <section class="seite hinten" id="hinten" inert>
+  <svg class="naht" aria-hidden="true"><rect class="stich" rx="22"/></svg>
+  <p class="klein">Dein Gutschein für heute</p><p class="gross" id="gutschein"></p>
+  <button class="link" id="zurueck">Zurück zum Spruch</button>
+ </section>
+</div></main>
+<button id="herz" aria-label="Hasen umarmen">
+ <svg viewBox="0 0 120 120" aria-hidden="true"><circle id="ring" cx="60" cy="60" r="55" pathLength="1" transform="rotate(-90 60 60)"/>
+ <g id="hz"><path d="M60 98C34 77 21 63 21 46c0-13 9-21 20-21 8 0 15 5 19 13 4-8 11-13 19-13 11 0 20 8 20 21 0 17-13 31-39 52z" fill="#b5475c"/><path d="M60 89C38 71 28 59 28 46c0-9 6-14 13-14 8 0 14 5 19 15 5-10 11-15 19-15 7 0 13 5 13 14 0 13-10 25-32 43z" fill="none" stroke="#fffaf0" stroke-width="2.2" stroke-dasharray="5 4.5" stroke-linecap="round"/></g></svg>
+</button>
+<p id="hinweis" aria-live="polite">Halt mein Herz ganz fest.</p>
+
+<script>
+// ===== HIER ANPASSEN =====
+const NAME = "";                  // Kosename, z. B. "Liebling" (leer = ohne Namen)
+const UNTERSCHRIFT = "dein Hase"; // wer unterschreibt
+const GESCHENKT_AM = "2026-12-24"; // ab hier wächst jeden Tag etwas dazu
+const JAHRESTAG = "04-18";        // MM-TT
+const ZUSAMMEN_SEIT = 0;          // Jahr, z. B. 2021 (0 = keine Zahl nennen)
+
+// Besondere Tage: "MM-TT": "Text"
+const BESONDERS = {
+  "12-24": "Frohe Weihnachten! Ich bin das Geschenk, das zurückkuschelt.",
+  "01-01": "Ein neues Jahr! Ich habe nur einen Vorsatz: noch mehr kuscheln.",
+  "02-14": "Heute ist Valentinstag. Ich soll dir ausrichten: Du bist die große Liebe.",
+  "04-17": "Morgen ist ein besonderer Tag. Ich verrate nichts. Aber meine Ohren wackeln schon."
+};
+
+// Erscheinen nach der Umarmung. Einlösen muss sie dein Lieblingsmensch!
+const GUTSCHEINE = [
+  "Ein Kuss auf die Nase","Zehn Minuten Rückenkraulen","Ein Tee, direkt ans Sofa gebracht",
+  "Eine sehr lange Umarmung","Du suchst heute den Film aus","Eine Fußmassage",
+  "Ein Tanz in der Küche","Heute spült jemand anderes","Ein Kompliment, sofort und ehrlich",
+  "Ein Spaziergang Hand in Hand","Dein Lieblingsessen","Fünf Küsse, frei verteilbar",
+  "Der letzte Keks gehört dir","Einmal Kopfkraulen bis zum Einschlafen","Frühstück im Bett",
+  "Ein Abend ohne Handys","Die kuscheligere Decke","Eine kleine Liebeserklärung ins Ohr",
+  "Etwas Süßes deiner Wahl","Einmal Rechthaben ohne Diskussion","Ein Foto von uns zweien"
+];
+
+// Ein Spruch pro Tag, danach geht es von vorn los. Beliebig viele ergänzen.
+const SPRUECHE = [
+  "Jeder Stich an mir war ein Gedanke an dich.",
+  "Ich habe große Ohren. Erzähl mir alles.",
+  "Du bist heute schon wieder jemandes Lieblingsmensch.",
+  "In mir steckt Watte. Und ziemlich viel Liebe.",
+  "Falls heute alles schiefgeht: Ich bin auch nicht ganz gerade genäht und werde trotzdem geliebt.",
+  "Ich wurde extra für dich gemacht. Das kann nicht jeder von sich sagen.",
+  "Heute schon gelächelt? Ich warte.",
+  "Wer mich genäht hat, ist ganz schön verliebt in dich.",
+  "Du bist mein liebster Platz zum Herumsitzen.",
+  "Kurze Pause? Ich halte dir den Platz auf dem Sofa frei.",
+  "Manche Menschen haben Glück. Einer davon hat dich.",
+  "Ich passe auf dich auf. Mit sehr weichen Pfoten.",
+  "Du musst heute nichts Großes schaffen. Du bist schon großartig.",
+  "Psst. Du wirst sehr geliebt. Weitersagen erlaubt.",
+  "Ich bin klein, aber meine Umarmung geht einmal um dein ganzes Herz.",
+  "Dein Lachen ist mein Lieblingsgeräusch. Und ich habe wirklich gute Ohren.",
+  "Zwischen all meinen Nähten ist ein Geheimnis versteckt: Es geht um dich.",
+  "Hol dir heute einen Kuss ab. Du weißt, bei wem.",
+  "Mit dir ist sogar ein Dienstag schön. Auch wenn heute gar keiner ist.",
+  "Trink einen Tee, nimm eine Decke, nimm mich.",
+  "Es gibt Milliarden Menschen, und ich bin bei dir gelandet. Volltreffer.",
+  "Du bist der rote Faden in jemandes Leben.",
+  "Wenn du mich drückst, drückt dich in Gedanken noch jemand.",
+  "Ich kann nicht sprechen. Aber ich kann sehr liebevoll gucken.",
+  "Du machst aus einer Wohnung ein Zuhause.",
+  "Heute ist ein guter Tag für etwas Süßes. Du zählst auch.",
+  "Beim Nähen gab es Pikser. Du warst jeden einzelnen wert.",
+  "Ich habe nachgezählt: Du bist genau eine von einer.",
+  "Lass die Schultern sinken. Atme aus. Ich bin ja da.",
+  "Jemand denkt gerade an dich. Ich weiß auch, wer.",
+  "Falls du heute zweifelst: Ich habe noch nie an dir gezweifelt.",
+  "Kuscheln ist auch eine Form von Fortschritt.",
+  "Du bist schöner als frische Möhren. Mehr Lob geht bei mir nicht.",
+  "Liebe ist, wenn jemand abends heimlich an der Nähmaschine sitzt.",
+  "Ich wollte nur kurz Hallo sagen. Und dass du wunderbar bist.",
+  "Heute wird gekuschelt, bis die Nähte halten müssen.",
+  "Du darfst müde sein. Ich bin hauptberuflich weich.",
+  "An deiner Seite ist die Welt ein bisschen wattierter.",
+  "Nicht vergessen: Du bist das Beste, was hier jemandem passiert ist.",
+  "Ich hoppel nicht weg. Versprochen.",
+  "Einmal Nase stupsen, dann wird der Tag besser.",
+  "Du und dein Lieblingsmensch: gut vernäht, hält ewig.",
+  "Es gibt Tage zum Bäumeausreißen und Tage zum Liegenbleiben. Beide sind gut.",
+  "Dein Herz ist groß. Ich habe es mir da gemütlich gemacht.",
+  "Ich soll dir einen Kuss geben. Bitte hier abholen.",
+  "Du bist jemandes schönster Gedanke am Morgen.",
+  "Und auch der letzte am Abend.",
+  "Heute bin ich für dich da. Morgen auch. Ich habe sonst nichts vor.",
+  "Wenn Glück Ohren hätte, sähe es aus wie wir zwei auf dem Sofa.",
+  "Sei heute so lieb zu dir, wie du es zu anderen bist.",
+  "Für dich würde jemand noch hundert Hasen nähen. Aber ich bleibe der erste.",
+  "Ich mag, wie du bist. Genau so. Nichts abstecken, nichts kürzen.",
+  "Schau mal neben dich. Vielleicht sitzt da jemand, der dich liebt. Sonst: Ich bin da.",
+  "Mein Wetterbericht: warm, weich und ganz viel Nähe.",
+  "Du bist ein Mensch gewordener Sonntagmorgen.",
+  "Kleiner Hase, große Nachricht: Du fehlst jemandem, sobald du aus dem Zimmer gehst.",
+  "Ich bewahre alle deine Geheimnisse. Direkt neben der Watte.",
+  "Heute gibt es eine Umarmung extra. Einfach so.",
+  "Von allen Armen der Welt sind mir deine die liebsten.",
+  "Du bist geliebt. Mit doppelter Naht."
+];
+
+// Jeden dritten Tag spricht die Jahreszeit: Winter, Frühling, Sommer, Herbst
+const JAHRESZEIT = [
+  ["Draußen Schnee, drinnen du. Besser wird Winter nicht.","Kalte Füße? Ich melde mich freiwillig als Wärmflasche.","Ich habe dir ein Herz in den Schnee gehoppelt.","Heute ist Decke-bis-zur-Nase-Wetter.","Schneeflocken sind alle einmalig. Genau wie du.","Kakao für dich, Kuscheln für mich.","Je früher es dunkel wird, desto länger ist Kuschelzeit.","Weißes Fell ist im Winter sehr praktisch. Such mich!"],
+  ["Alles blüht. Du ja schon das ganze Jahr.","Frühling ist, wenn mein Näschen wackelt und du lachst.","Ich habe dir eine Blume aufgehoben und nicht aufgegessen. Das ist Liebe.","Die Tage werden länger. Mehr Zeit für uns!","Lass uns rausgehen und die Sonne begrüßen.","Du bringst Sachen zum Blühen. Menschen auch.","In meinem Bauch sind Schmetterlinge. Zwischen der Watte.","Frisches Gras, frische Luft, frisch verliebt."],
+  ["Du bist mein Lieblingssonnenschein. Ganz ohne Sonnenbrand.","Heute bitte Eis. Mindestens zwei Kugeln.","Sommer ist, wenn der Abend nach dir und Erdbeeren duftet.","Leg dich ins Gras. Ich passe auf die Ameisen auf.","Barfuß durch den Tag. Ich mache das immer so.","Die Glühwürmchen leuchten heute nur für dich.","Es ist warm, aber eine Umarmung geht immer.","Such dir einen Schattenplatz und jemanden zum Anlehnen."],
+  ["Die Blätter fallen, ich falle dir um den Hals.","Heute ist Pfützenwetter. Und danach Sofawetter.","Du bist goldener als der ganze Oktober.","Ich habe Kastanien gesammelt. Und Gründe, dich zu mögen.","Herbst heißt: Kerze an, Decke her, Hase dazu.","Lass den Wind draußen pusten. Hier ist es weich.","Zieh dir einen Schal an. Das sage ich aus Liebe.","Raschel, raschel. Ich bin's nur, mit ganz viel Liebe."]
+];
+// ===== ENDE ANPASSEN =====
+// Vorschau: ?tag=2027-04-18&stunde=22 an die Adresse hängen
+
+const $ = id => document.getElementById(id), zwei = n => String(n).padStart(2,"0");
+const Q = new URLSearchParams(location.search), RUHIG = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function jetzt(){
+  if (demo) return new Date(2027, demo.m, demo.t, demo.h);
+  const d = new Date(), t = /^(\d{4})-(\d\d)-(\d\d)$/.exec(Q.get("tag")||"");
+  if (t) d.setFullYear(+t[1], t[2]-1, +t[3]);
+  if (Q.get("stunde")) d.setHours(+Q.get("stunde"));
+  return d;
+}
+const tagNr = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/864e5);
+const mod = (a,n) => ((a%n)+n)%n;
+let gezeigt, fest = false, blumen = [], zeit = "tag", monat = 0, tagImMonat = 1, mond = 0, jz = 0, ostern = false, demo = null;
+
+function osterNr(j){ // Ostersonntag nach Gauß/Butcher
+  const a=j%19,b=Math.floor(j/100),k=j%100,e=Math.floor((19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30),
+  l=(32+2*(b%4)+2*Math.floor(k/4)-e-k%4)%7,m=Math.floor((a+11*e+22*l)/451),q=e+l-7*m+114;
+  return Math.floor(Date.UTC(j,Math.floor(q/31)-1,q%31+1)/864e5);
+}
+function schreibe(el, text){
+  el.textContent = "";
+  text.split(" ").forEach((w,i) => {
+    const s = document.createElement("span");
+    s.className = "wort"; s.textContent = w; s.style.animationDelay = .5+i*.11+"s";
+    el.append(s, " ");
+  });
+}
+function zeigen(){
+  const d = jetzt(), h = d.getHours(), nr = tagNr(d), mt = zwei(d.getMonth()+1)+"-"+zwei(d.getDate());
+  mond = mod((d-Date.UTC(2000,0,6,18,14))/864e5/29.530588,1);
+  monat = d.getMonth(); tagImMonat = d.getDate(); jz = Math.floor(((monat+1)%12)/3);
+  const [auf,ab,dunkel] = [[7,16,18],[6,18,21],[5,19,22],[6,17,20]][jz];
+  zeit = h<auf||h>=dunkel ? "nacht" : h<10 ? "morgen" : h<ab ? "tag" : "abend";
+  document.body.classList.toggle("winter", jz===0);
+  const g = h<5 ? "Noch wach" : h<11 ? "Guten Morgen" : h<18 ? "Hallo" : "Guten Abend";
+  $("gruss").textContent = g + (NAME ? ", "+NAME : "") + (h<5 ? "?" : "!");
+  if (gezeigt === nr) return;
+  gezeigt = nr;
+  const lauf = nr-tagNr(new Date(2026,11,25)), os = nr-osterNr(d.getFullYear());
+  ostern = os>=-2 && os<=1;
+  let text = BESONDERS[mt] || (os===0 ? "Frohe Ostern! Endlich Hauptsaison für mich. Such die Eier auf der Wiese!"
+    : mod(lauf,3)===2 ? JAHRESZEIT[jz][mod(Math.floor(lauf/3),8)] : SPRUECHE[mod(lauf-Math.floor((lauf+1)/3), SPRUECHE.length)]);
+  if (mt === JAHRESTAG){
+    const j = ZUSAMMEN_SEIT ? d.getFullYear()-ZUSAMMEN_SEIT : 0;
+    text = j>0 ? `Heute seid ihr ${j} ${j===1?"Jahr":"Jahre"} ein Paar. Auf euch zwei, doppelt vernäht!` : "Heute ist euer Jahrestag! Auf euch zwei, doppelt vernäht!";
+  }
+  fest = mt === JAHRESTAG || mt === "02-14";
+  schreibe($("spruch"), text);
+  $("von").textContent = "– "+UNTERSCHRIFT;
+  $("gutschein").textContent = GUTSCHEINE[mod(nr, GUTSCHEINE.length)];
+  $("zumGutschein").hidden = true; wenden(false);
+  const [a,b,c] = GESCHENKT_AM.split("-"), n = Math.min(130, 8+Math.max(0, nr-tagNr(new Date(+a,b-1,+c))));
+  blumen = [];
+  for (let i=0;i<n;i++) blumen.push(blume(mod(i*.618034+.09,1), mod(i*.4142+.2,1), i, 0));
+}
+const FARBEN = ["#c8405b","#f2c14e","#fffaf0","#e58f7b","#8e7cc3"];
+const blume = (x,t,i,ab) => ({x,t,ab,nr:i,art:i%3,farbe:FARBEN[mod(i*7+(i>>2),5)],gr:.8+mod(i*.37,1)*.5});
+
+// ----- Landschaft nach Jahres- und Tageszeit -----
+const cv = $("szene"), c = cv.getContext("2d");
+let W, H, teile = [], spuren = [], letzte = 0;
+const zeiger = {x:-999,y:-999,t:-999};
+const rnd = (a,b) => a+Math.random()*(b-a);
+function masse(){
+  const p = Math.min(2, devicePixelRatio||1); W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W*p; cv.height = H*p; c.setTransform(p,0,0,p,0,0);
+  teile = Array.from({length:80},()=>({x:rnd(0,W),y:rnd(0,H),v:rnd(.6,1.5),vx:0,vy:0,p:rnd(0,7)}));
+  if (RUHIG) malen(5000);
+}
+const HIMMEL = [
+ {morgen:["#eccfd0","#eef1f3"],tag:["#a9c9da","#e9f1f4"],abend:["#a9809c","#f3cdbd"],nacht:["#1d2745","#53648d"]},
+ {morgen:["#f7d9d4","#f6efd6"],tag:["#b5dbe6","#eef3dc"],abend:["#dfa1a0","#f6dcb8"],nacht:["#232b47","#4d5a80"]},
+ {morgen:["#fbdcae","#f8f0cf"],tag:["#86c9dc","#e2f1da"],abend:["#e58a68","#fad38f"],nacht:["#1f2f50","#44638a"]},
+ {morgen:["#ecc9a6","#f3e7cd"],tag:["#b8cfd0","#f3e6c6"],abend:["#c46f55","#f2bd7d"],nacht:["#2b2840","#5d5270"]}];
+const BODEN = [
+ {morgen:["#f1f3f6","#e1e8ee"],tag:["#f6fafb","#e4edf2"],abend:["#f4e4e5","#e2d5de"],nacht:["#93a3c4","#b0bdd6"]},
+ {morgen:["#c3d49c","#a5c07c"],tag:["#bcd690","#9bc070"],abend:["#adb97c","#8fa062"],nacht:["#45635a","#35504a"]},
+ {morgen:["#a9c47a","#86ab5a"],tag:["#97c069","#74a34c"],abend:["#9aa85a","#76894a"],nacht:["#345a4e","#274540"]},
+ {morgen:["#d9b777","#bd9455"],tag:["#dcb566","#c0924a"],abend:["#c58f51","#a06f40"],nacht:["#5d5257","#473f49"]}];
+const huegel = (x,k) => k ? H*.87+Math.sin(x/W*5+1)*H*.02 : H*.79+Math.sin(x/W*4+3.4)*H*.03;
+const kreis = (x,y,r,f) => { c.fillStyle=f; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); };
+const oval = (x,y,a,b,w=0) => { c.beginPath(); c.ellipse(x,y,a,b,w,0,7); c.fill(); };
+function herzform(x,y,sx,f,sy=sx){
+  c.save(); c.translate(x,y); c.scale(sx,sy); c.fillStyle=f; c.beginPath(); c.moveTo(0,8);
+  c.bezierCurveTo(-14,-2,-8,-12,0,-5); c.bezierCurveTo(8,-12,14,-2,0,8); c.fill(); c.restore();
+}
+const bodenY = (x,t) => { const y0=huegel(x,0)+16; return y0+t*(H-y0-8); };
+
+function tanne(x,h,nacht,t,lichter){
+  const y = huegel(x,0)+8, b = h*.34;
+  c.fillStyle="#6d5140"; c.fillRect(x-3,y-10,6,12);
+  for (let i=0;i<3;i++){
+    const u=y-8-i*h*.25, w=b*(1-i*.24), o=u-h*.44;
+    c.fillStyle=nacht?"#26453f":["#54796a","#4f7f55","#47764a","#54713f"][jz]; c.beginPath(); c.moveTo(x-w,u); c.lineTo(x,o); c.lineTo(x+w,u); c.fill();
+    if (jz===0){ c.fillStyle=nacht?"#c5d0e4":"#fff"; c.beginPath(); c.moveTo(x-w*.52,o+h*.23); c.lineTo(x,o-1); c.lineTo(x+w*.52,o+h*.23); c.quadraticCurveTo(x+w*.26,o+h*.14,x,o+h*.24); c.quadraticCurveTo(x-w*.26,o+h*.14,x-w*.52,o+h*.23); c.fill(); }
+    if (lichter) for (let k=-1;k<2;k++){ c.globalAlpha=.55+.45*Math.sin(t/450+i*2+k*1.7); kreis(x+k*w*.55,u-4-(1-Math.abs(k))*3,2.4,["#ffd95e","#ff7a6b","#9fe0ff"][mod(i+k,3)]); }
+    c.globalAlpha=1;
+  }
+}
+function baum(x,t,nacht){
+  const y = huegel(x,0)+8, w = Math.sin(t/1700)*1.6;
+  c.strokeStyle=nacht?"#40363c":"#7a5a45"; c.lineCap="round";
+  const ast = (x1,y1,x2,y2,b) => { c.lineWidth=b; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); };
+  ast(x,y,x,y-52,7);
+  const A=[[0,-34,-22,-62],[0,-40,22,-66],[0,-50,-5,-84],[-13,-50,-30,-52],[12,-54,29,-54],[-3,-70,10,-86]];
+  A.forEach((a,i)=>ast(x+a[0],y+a[1],x+a[2]+w,y+a[3],i<3?4:2.5));
+  if (jz===0){ c.strokeStyle=nacht?"#c5d0e4":"#fff"; A.forEach((a,i)=>ast(x+a[0]+(a[2]-a[0])*.35,y+a[1]+(a[3]-a[1])*.35-3,x+a[2]+w,y+a[3]-3,i<3?3:2));
+    if (!nacht){ const bx=x+26, by=y-61+(t%2600<160?-2.5:0); c.strokeStyle="#5a4636"; ast(bx-1,by+5,bx-1,by+9,1); ast(bx+2,by+5,bx+2,by+9,1);
+      c.fillStyle="#7d6a58"; oval(bx-7,by+2,5,1.6,-.35); oval(bx,by,6.5,6); c.fillStyle="#f4ece0"; oval(bx+1.5,by+3,3.8,2.8); c.fillStyle="#d9703f"; oval(bx+2.8,by-1,3.7,3.9); kreis(bx+3,by-3,.9,"#2c2320"); c.fillStyle="#3f342c"; oval(bx+7,by-1.6,1.7,.8); }
+    return; }
+  const F = nacht ? ["","#7d6680","#28493f","#6e4a45"][jz] : ["","#f3b9c4","#6fa052","#d58a3c"][jz], F2 = nacht ? F : ["","#fbd9dd","#86b565","#e5ab4b"][jz];
+  [[-24,-60,18],[24,-62,18],[0,-86,20],[-12,-76,19],[13,-78,19],[0,-62,20]].forEach((k,i)=>kreis(x+k[0]+w,y+k[1],k[2],i%2?F2:F));
+  if (jz===2) [[-22,-56],[14,-80],[24,-58],[-6,-72]].forEach(k=>kreis(x+k[0]+w,y+k[1],3.6,"#c8405b"));
+  if (jz===1) for (let i=0;i<9;i++) kreis(x+w+Math.cos(i*2.4)*(8+i*2.6),y-71+Math.sin(i*2.4)*(6+i*2),2.2,"#fffaf0");
+}
+
+// Was auf dem Boden wächst: Herzen im Schnee, Blumen, Pilze und Laub
+function gewaechs(b,t,nacht){
+  const w = b.ab ? Math.min(1,(t-b.ab)/700) : Math.min(1,Math.max(0,(t-300-b.x*1200)/700));
+  if (w<=0) return;
+  const x=b.x*W, y=b.y, s=b.gr*(.75+b.t*.5)*(w+Math.sin(w*Math.PI)*.25);
+  if (jz===0){
+    const [rand,tief,grund] = nacht ? ["#dbe4f3","#7082aa","#8c9dc2"] : zeit==="abend" ? ["#fffafa","#bfa9bb","#d6c3cf"] : ["#ffffff","#a9bdcd","#cbd9e3"];
+    if (b.ab){ // getippt: Pfotenabdrücke laufen ein Herz ab
+      const n=Math.min(18,Math.floor((t-b.ab)/85)), g=1.5*(.8+b.t*.45);
+      for (let i=0;i<n;i++){
+        const a=Math.PI+(i+.5)/18*6.283, u=x+16*Math.sin(a)**3*g, v=y-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*g*.62;
+        c.fillStyle=rand; oval(u,v+1.1,3.1*g*.75,2.1*g*.75); c.fillStyle=tief; oval(u,v,2.8*g*.75,1.8*g*.75); c.fillStyle=grund; oval(u,v+.6,1.9*g*.75,1.1*g*.75);
+      }
+      return;
+    }
+    herzform(x,y+1.6,1.3*s,rand,.88*s); herzform(x,y,1.25*s,tief,.84*s); herzform(x,y+1.3,1.08*s,grund,.7*s);
+    return;
+  }
+  if (ostern && b.nr%3===0){
+    c.fillStyle="#0000001c"; oval(x,y+1,8*s,2.5*s);
+    c.fillStyle=b.farbe; oval(x,y-9*s,7*s,9.5*s); c.strokeStyle=b.farbe==="#fffaf0"?"#c8405b":"#fffaf0"; c.lineWidth=1.8; c.setLineDash([3,3]);
+    for (const q of [-12,-6]){ c.beginPath(); c.moveTo(x-6*s,y+q*s); c.lineTo(x+6*s,y+q*s); c.stroke(); } c.setLineDash([]); return;
+  }
+  if (jz===3){
+    if (b.art===0){
+      c.fillStyle="#f6ead2"; oval(x,y-6*s,3.4*s,7*s); c.fillStyle=b.nr%2?"#b8433f":"#a8693c"; c.beginPath(); c.ellipse(x,y-10*s,10*s,8.5*s,0,Math.PI,0); c.fill();
+      if (b.nr%2){ kreis(x-4*s,y-13*s,1.5*s,"#fffaf0"); kreis(x+3.5*s,y-14.5*s,1.7*s,"#fffaf0"); kreis(x+6*s,y-11.6*s,1.1*s,"#fffaf0"); }
+    } else if (b.art===1 && b.nr%2){
+      c.strokeStyle="#5f6b3a"; c.lineWidth=2.5*s; c.beginPath(); c.moveTo(x,y-12*s); c.lineTo(x+2*s,y-17*s); c.stroke();
+      c.fillStyle="#cf7430"; oval(x-6*s,y-6.5*s,6*s,7*s); oval(x+6*s,y-6.5*s,6*s,7*s); c.fillStyle="#e58b3e"; oval(x,y-6.5*s,5.5*s,7.5*s);
+    } else for (let i=0;i<3;i++){ c.fillStyle=["#c9562f","#e0a03a","#9c4a3a"][(i+b.nr)%3]; oval(x+(i-1)*7*s,y-2-(i%2)*3,6*s,3.2*s,i*1.1+b.nr); }
+    return;
+  }
+  const l=24*s, kx=x+Math.sin(t/1100+b.x*9)*4*s, ky=y-l;
+  c.strokeStyle=nacht?"#7f9c86":"#4f7a3f"; c.lineWidth=2; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x,y-l/2,kx,ky); c.stroke();
+  if (b.art===0){ for (let i=0;i<6;i++) kreis(kx+Math.cos(i*1.047)*5*s, ky+Math.sin(i*1.047)*5*s, 3.6*s, b.farbe); kreis(kx,ky,3.2*s,b.farbe==="#f2c14e"?"#8a5a2b":"#f2c14e"); }
+  else if (b.art===1){ c.fillStyle=b.farbe; c.beginPath(); c.moveTo(kx-6*s,ky-7*s); c.lineTo(kx-2.5*s,ky-3*s); c.lineTo(kx,ky-9*s); c.lineTo(kx+2.5*s,ky-3*s); c.lineTo(kx+6*s,ky-7*s); c.quadraticCurveTo(kx+7*s,ky+5*s,kx,ky+5*s); c.quadraticCurveTo(kx-7*s,ky+5*s,kx-6*s,ky-7*s); c.fill(); }
+  else herzform(kx,ky,.85*s,b.farbe);
+}
+
+// ----- Der kleine weiße Hase -----
+const hase = {x:-45,t:.45,r:1,zx:0,zt:.45,hop:0,warte:1300,salto:0,da:false};
+const HOP = 400;
+const schlaeft = t => zeit==="nacht" && hase.da && !hase.hop && !hase.salto && t-hase.seit>1500;
+// Kleinkram, der fliegt und verschwindet: Schneestaub, Atem, Laub vom Baum
+let brocken = [], atemzug = 0;
+function streu(x,y,n,farben,w=1){ for (let i=0;i<n;i++) brocken.push({x:x+rnd(-14,14)*w,y:y+rnd(-10,6)*w,vx:rnd(-.8,.8),vy:rnd(-1,.2),r:rnd(1.3,3.2),f:farben[i%farben.length],z:letzte,l:rnd(900,1900),g:.035,w:0}); if (brocken.length>160) brocken.splice(0,40); }
+function hasenZiel(x,t){ hase.zx=x; hase.zt=Math.max(.12,Math.min(.92,t)); hase.da=false; }
+function haseLaufen(t){
+  const h=hase; if (!h.zx) hasenZiel(W*.3,.5);
+  if (h.salto){ if (t-h.salto>750) { h.salto=0; h.warte=t+500; } return; }
+  if (h.hop){
+    const f=Math.min(1,(t-h.hop)/HOP); h.x=h.ax+(h.bx-h.ax)*f; h.t=h.at+(h.bt-h.at)*f;
+    if (f===1){ h.hop=0; h.warte=t+70; if (jz===0){ spuren.push({x:h.x,y:bodenY(h.x,h.t),r:h.r,z:t}); if (spuren.length>70) spuren.shift(); streu(h.x,bodenY(h.x,h.t),4,[zeit==="nacht"?"#e6ecf8":"#ffffff","#d3e0ea"],.5); } }
+    return;
+  }
+  if (t<h.warte) return;
+  const dx=h.zx-h.x, dt=h.zt-h.t;
+  if (Math.abs(dx)<5 && Math.abs(dt)<.05){
+    if (!h.da){ h.da=true; h.seit=t; h.warte=t+(h.x<0||h.x>W?500:zeit==="nacht"?rnd(6000,11000):rnd(1600,4200)); return; }
+    hasenZiel(Math.random()<.35 ? (h.x>W/2?-45:W+45) : rnd(W*.1,W*.9), rnd(.15,.9)); return;
+  }
+  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx)/36,Math.abs(dt)/.22)));
+  h.ax=h.x; h.at=h.t; h.bx=h.x+dx/n; h.bt=h.t+dt/n; if (Math.abs(dx)>3) h.r=Math.sign(dx); h.hop=t;
+}
+const hasenGr = () => .95+hase.t*.35;
+function haseMalen(t,nacht){
+  const h=hase, g=bodenY(h.x,h.t), s=hasenGr();
+  const f=h.hop?Math.min(1,(t-h.hop)/HOP):0, sp=h.salto?Math.min(1,(t-h.salto)/750):0;
+  const hoch=Math.sin(f*Math.PI)*17+Math.sin(sp*Math.PI)*58, st=Math.sin(f*Math.PI), zuck=!h.hop&&Math.sin(t/330)>.93?.16:0;
+  c.fillStyle=jz===0?"#5b719233":"#1f2a1a30"; oval(h.x,g+1,18*s*(1-hoch/130),4*s);
+  c.save(); c.translate(h.x,g-hoch); c.scale(h.r*s,s);
+  if (sp){ c.translate(0,-15); c.rotate(-sp*6.283); c.translate(0,15); }
+  c.rotate((f?(f-.5)*.5:0));
+  const atem=Math.sin(t/600)*.35;
+  const teil=[[-17-st*2,-12,5,5,0],[-7-st*9,-2.6+st*2,9.5,3.2,st*.5],[11+st*9,-2.4-st*2,6,2.8,-st*.4],[0,-13,17+st*3,11.5-st*1.5+atem,-.12],[-7,-11,10.5,10,0],[10,-19,8,8,0],
+   [9-st*3,-39+st*5,3.3,11.5,-.32-st*.75-zuck],[14-st*3,-39.5+st*5,3.3,11.5,-.05-st*.8],[16,-26,8.8,7.8,.15]];
+  c.fillStyle=nacht?"#5a6788":jz===0?"#8fa3b8":"#a99d8f"; for (const p of teil) oval(p[0],p[1],p[2]+1.2,p[3]+1.2,p[4]);
+  c.fillStyle=nacht?"#eef1fa":"#fffefb"; for (const p of teil) oval(...p);
+  c.fillStyle="#f0b3b8"; oval(teil[7][0],teil[7][1]+1,1.5,8,teil[7][4]);
+  c.strokeStyle=nacht?"#a3aeca":"#cdd3d8"; c.lineWidth=1.2; c.beginPath(); c.arc(-7,-11,8.5,3.6,5.9); c.stroke();
+  if (t%4200<130 || schlaeft(t)){ c.strokeStyle="#3b2a2e"; c.beginPath(); c.moveTo(17,-27.5); c.lineTo(20.5,-27.5); c.stroke(); }
+  else { kreis(18.8,-27.8,1.9,"#3b2a2e"); kreis(19.4,-28.5,.6,"#fff"); }
+  c.restore();
+  if (schlaeft(t)){ c.fillStyle="#eef1fa"; for (let i=0;i<3;i++){ const q=mod(t/3600+i/3,1); c.globalAlpha=Math.sin(q*Math.PI)*.9; c.font=(9+q*7)+"px Georgia,serif"; c.fillText("z",h.x+h.r*(22+q*16)*s,g-(36+q*30)*s); } c.globalAlpha=1; }
+}
+function falter(t,i){
+  const x=W*(.5+.42*Math.sin(t/4300+i*2.3)), y=H*(.76+.07*Math.sin(t/1500+i*1.9)), f=Math.abs(Math.sin(t/110+i))*.8+.2;
+  c.fillStyle=["#f2c14e","#fffaf0","#8e7cc3"][i]; oval(x-4*f,y-2,5*f,5.5,.4); oval(x+4*f,y-2,5*f,5.5,-.4); oval(x-3*f,y+4,3.5*f,3.5); oval(x+3*f,y+4,3.5*f,3.5);
+  c.fillStyle="#3b2a2e"; oval(x,y,1.1,5);
+}
+
+function malen(t){
+  const dt=Math.min(50,t-letzte||16)/16; letzte=t;
+  const nacht = zeit==="nacht", v = c.createLinearGradient(0,0,0,H*.85);
+  v.addColorStop(0,HIMMEL[jz][zeit][0]); v.addColorStop(1,HIMMEL[jz][zeit][1]);
+  c.fillStyle=v; c.fillRect(0,0,W,H);
+  if (nacht) for (let i=0;i<45;i++){ c.globalAlpha=.45+.45*Math.sin(t/900+i*2); kreis(mod(i*.618,1)*W, mod(i*.377,1)*H*.75, 1+i%3*.5, "#fff6d8"); }
+  c.globalAlpha=1;
+  const sx=W*.82, sy=46;
+  if (nacht){
+    const p=mond>.5?1-mond:mond, k=Math.cos(p*6.283);
+    kreis(sx,sy,27,"#fff6d81c"); c.save(); c.translate(sx,sy); if (mond>.5) c.scale(-1,1);
+    c.fillStyle="#f6ecd0"; c.beginPath(); c.arc(0,0,27,-Math.PI/2,Math.PI/2); c.ellipse(0,0,Math.abs(k)*27,27,0,Math.PI/2,-Math.PI/2,k>0); c.fill(); c.restore();
+    const q=(t+10500)%17000, e=Math.floor((t+10500)/17000);
+    if (q<1100 && e>0){ const f=q/1100, x=W*(.98-mod(e*.37,.3)-f*.5), y=H*(.51+f*.1);
+      const g=c.createLinearGradient(x,y,x+60,y-14); g.addColorStop(0,"#fffbe6"); g.addColorStop(1,"#fffbe600");
+      c.globalAlpha=Math.sin(f*Math.PI); c.strokeStyle=g; c.lineWidth=2.4; c.lineCap="round"; c.beginPath(); c.moveTo(x,y); c.lineTo(x+60,y-14); c.stroke(); c.globalAlpha=1;
+      if (e===1 && !gewuenscht){ gewuenscht=true; $("hinweis").textContent="Eine Sternschnuppe! Wünsch dir was."; } }
+  } else {
+    kreis(sx,sy,27,jz===0?"#f7dc9a":"#f2c14e");
+    c.save(); c.translate(sx,sy); c.rotate(t/9000); c.setLineDash([5,4]); c.lineWidth=1.8; c.strokeStyle="#fffaf0"; c.beginPath(); c.arc(0,0,21,0,7); c.stroke(); c.restore();
+  }
+  if (!nacht) for (let i=0;i<3;i++){
+    const x=mod(i*.4+t/110000*(1+i*.3),1.4)*W-W*.2, y=34+i*H*.21;
+    c.fillStyle="#fffaf0cc"; c.beginPath(); c.arc(x-20,y+3,13,0,7); c.arc(x,y-4,19,0,7); c.arc(x+22,y+3,14,0,7); c.fill();
+  }
+  const licht = monat===11 || (monat===0 && tagImMonat<7);
+  tanne(W*.8,74,nacht,t,false); tanne(W*.96,86,nacht,t,false); tanne(W*.88,112,nacht,t,licht); baum(W*.13,t,nacht);
+  for (let k=0;k<2;k++){
+    c.beginPath(); c.moveTo(0,H); for (let x=0;x<=W+8;x+=8) c.lineTo(x,huegel(x,k)); c.lineTo(W+8,H); c.fillStyle=BODEN[jz][zeit][k]; c.fill();
+    c.beginPath(); for (let x=0;x<=W+8;x+=8) c.lineTo(x,huegel(x,k)+8);
+    c.setLineDash([9,7]); c.lineWidth=2; c.lineCap="round"; c.strokeStyle=jz===0?(nacht?"#dfe6f3aa":"#a9bccbaa"):"#fffaf088"; c.stroke(); c.setLineDash([]);
+  }
+  if (jz===0) for (const p of spuren){
+    const a=1-(t-p.z)/28000; if (a<=0) continue; c.globalAlpha=a; c.fillStyle=nacht?"#7485ab":"#b3c5d3";
+    oval(p.x-9*p.r,p.y-3,4.5,1.7); oval(p.x-9*p.r,p.y+2,4.5,1.7); oval(p.x+7*p.r,p.y-1,2.2,1.5); oval(p.x+12*p.r,p.y+1,2.2,1.5); c.globalAlpha=1;
+  }
+  haseLaufen(t);
+  const hy=bodenY(hase.x,hase.t), dinge=blumen.slice(0,[75,90,90,70][jz]).concat(neue);
+  for (const b of dinge) b.y=bodenY(b.x*W,b.t);
+  dinge.sort((p,q)=>p.y-q.y);
+  let gemalt=false;
+  for (const b of dinge){ if (!gemalt && b.y>hy && jz!==0){ haseMalen(t,nacht); gemalt=true; } gewaechs(b,t,nacht); }
+  if (!gemalt) haseMalen(t,nacht);
+  if (jz===0 && !hase.hop && !hase.salto && t-atemzug>2700){ atemzug=t; const q=hasenGr(); brocken.push({x:hase.x+hase.r*25*q,y:hy-24*q,vx:hase.r*.22,vy:-.13,r:2,f:nacht?"#dfe6f5":"#bccddb",z:t,l:1700,g:0,w:.07}); }
+  brocken=brocken.filter(p=>t-p.z<p.l);
+  for (const p of brocken){ p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=p.w*dt; c.globalAlpha=(1-(t-p.z)/p.l)*(p.w?.5:.95); kreis(p.x,p.y,p.r,p.f); }
+  c.globalAlpha=1;
+  if (!nacht && (jz===1||jz===2)) for (let i=0;i<3;i++) falter(t,i);
+  if (jz===2 && (nacht||zeit==="abend")) for (let i=0;i<26;i++){ c.globalAlpha=.5+.5*Math.sin(t/600+i*3); kreis(mod(i*.618+Math.sin(t/3000+i)*.04,1)*W, H*(.6+mod(i*.755,1)*.37)+Math.sin(t/1700+i)*14, 2.6, "#ffe98a"); }
+  c.globalAlpha=1;
+  // Schnee, Blütenblätter und Laub weichen dem Finger aus
+  const n = fest ? 26 : [80,18,0,24][jz];
+  for (let i=0;i<n;i++){
+    const p=teile[i], dx=p.x-zeiger.x, dy=p.y-zeiger.y, d=Math.hypot(dx,dy);
+    if (t-zeiger.t<160 && d<80 && d>1){ p.vx+=dx/d*1.3; p.vy+=dy/d*1.3; }
+    p.vx*=.94; p.vy*=.94; p.x+=(p.vx+Math.sin(t/1500+p.p)*.35)*dt; p.y+=(p.vy+p.v*(jz===0?.75:.6))*dt;
+    if (p.y>H+10){ p.y=-10; p.x=rnd(0,W); } if (p.x<-12) p.x=W+10; if (p.x>W+12) p.x=-10;
+    if (fest){ herzform(p.x,p.y,.7+p.v*.4,"#c8405bcc"); continue; }
+    if (jz===0){ kreis(p.x,p.y,1.2+p.v*1.7,p.y>H*.76&&!nacht?"#c3d3dfdd":"#ffffffee"); continue; }
+    c.save(); c.translate(p.x,p.y); c.rotate(t/1200*p.v+p.p); c.fillStyle=jz===1?"#f3a9b6":["#c9562f","#e0a03a","#9c4a3a"][i%3];
+    oval(0,0,jz===1?5:7,jz===1?3:3.8); c.restore();
+  }
+}
+function lauf(t){ malen(t); requestAnimationFrame(lauf); }
+
+// ----- Antippen: pflanzen, Hase kitzeln, Finger durch die Flocken -----
+let gewuenscht = false, gepflanzt = 0, gekitzelt = 0, neue = [];
+const PFLANZ = [
+  ["Spuren im Schnee, nur für dich.","Noch ein Herz. Ganz leise gehoppelt.","Das schmilzt nicht. Versprochen.","So warm war Schnee noch nie."],
+  ["Oh, eine Blume!","Noch eine. Für dich.","Hier wird es immer schöner.","Du hast einen grünen Daumen."],
+  ["Eine Sommerblume!","Die Falter freuen sich.","Riechst du das? Sommer.","Noch eine für den Strauß."],
+  ["Oh, etwas für die Herbstsammlung!","Raschel, raschel.","So ein schöner Fund.","Das kommt in den Korb."]];
+const KITZEL = ["Hihi, das kitzelt!","Hopp! Hast du das gesehen?","Noch mal! Noch mal!","Ich hoppel nur für dich."];
+function hasenSprung(){ if (!hase.salto){ hase.hop=0; hase.salto=performance.now(); } }
+for (const n of ["pointermove","pointerdown"]) addEventListener(n, e => { zeiger.x=e.clientX; zeiger.y=e.clientY; zeiger.t=performance.now(); });
+addEventListener("click", e => {
+  if (e.target.closest("button,.seite,#jahr")) return;
+  const x=e.clientX, y=e.clientY, y0=huegel(x,0)+16, hy=bodenY(hase.x,hase.t);
+  if (Math.abs(x-hase.x)<34 && y<hy+14 && y>hy-62){
+    hasenSprung(); navigator.vibrate?.(30); $("hinweis").textContent=KITZEL[gekitzelt++ % KITZEL.length];
+    herzen(7,110,hase.x,hy-30); return;
+  }
+  const anBaum=Math.abs(x-W*.13)<44, anTanne=x>W*.74;
+  if (y<huegel(x,0) && y>huegel(x,0)-115 && (anBaum||anTanne)){
+    streu(x,y,22,jz===0?["#ffffff","#dbe6ee"]:anTanne?["#5f8a5a","#47764a"]:[["#f3b9c4","#fbd9dd"],["#6fa052","#86b565"],["#c9562f","#e0a03a","#9c4a3a"]][jz-1],1.5);
+    $("hinweis").textContent=jz===0?"Pssst, da rieselt der Schnee.":["Blütenregen!","Es raschelt im Laub.","Blätterregen!"][jz-1]; return;
+  }
+  if (y<y0-20) return;
+  const t=Math.max(0,Math.min(1,(y+(jz===0?0:12)-y0)/(H-y0-8)));
+  neue.push(blume(x/W,t,Math.floor(Math.random()*90),performance.now())); if (neue.length>90) neue.shift();
+  $("hinweis").textContent=PFLANZ[jz][gepflanzt++ % 4];
+  hasenZiel(x+(hase.x<x?-34:34),t); hase.warte=Math.min(hase.warte,performance.now()+250);
+  if (RUHIG) malen(performance.now()+5000);
+});
+
+// ----- Schnee auf der Karte: antippen löst eine Dachlawine aus -----
+for (const s of document.querySelectorAll(".seite")){
+  const d=document.createElement("div"); d.className="schnee"; d.setAttribute("aria-hidden","true");
+  d.innerHTML='<svg viewBox="0 0 360 44" preserveAspectRatio="none"><path d="M12 24C16 8 40 11 58 8 88 2 112 9 140 6c30-4 56-3 84 1 28-5 56-3 78 1 20 0 42 0 46 16 2 12-14 12-20 4-6 10-20 14-28 2-8-6-14 0-22 1-10 0-12 15-24 14-11-1-10-14-22-14-12 0-18 5-30 3-14-3-16 7-28 7-11 0-14-9-26-8-13 1-14 14-27 14-12 0-14-15-27-15-11 0-15 6-26 5-12-1-14-9-24-6-10 12-34 12-36-1z" fill="#fff"/></svg>';
+  d.onclick=()=>{ if (d.classList.contains("weg")) return; d.classList.add("weg"); $("hinweis").textContent="Huch, eine Dachlawine!"; hasenSprung(); setTimeout(()=>d.classList.remove("weg"),7000); };
+  s.append(d);
+}
+
+// ----- Herz festhalten: Umarmung -----
+function herzen(n, weit, hx, hy){
+  const r = $("herz").getBoundingClientRect(), px = hx ?? r.left+r.width/2, py = hy ?? r.top+r.height/3;
+  for (let i=0;i<n;i++){
+    const s = document.createElement("span"), w = Math.random()*6.28, st = s.style;
+    s.className="flug"; s.textContent="\u2665\uFE0E"; s.setAttribute("aria-hidden","true");
+    st.left=px-10+"px"; st.top=py+"px"; st.fontSize=1+Math.random()*1.3+"rem";
+    st.setProperty("--x",Math.cos(w)*weit*Math.random()+"px"); st.setProperty("--y",-60-Math.random()*weit*1.7+"px");
+    st.setProperty("--r",Math.random()*120-60+"deg"); st.animationDelay=Math.random()*.25+"s";
+    document.body.append(s); setTimeout(()=>s.remove(),2600);
+  }
+}
+const ring = $("ring"), DAUER = 1500;
+let start = 0, voll = false;
+const DANKE = ["Das war schön. Ich drücke zurück.","Noch eine? Immer gern.","Jetzt ist meine Watte ganz warm."];
+let umarmt = 0;
+function umarmung(){
+  voll = true; start = 0; loslassen();
+  navigator.vibrate?.([60,90,60,90,140]);
+  herzen(34,230); hasenSprung(); $("hinweis").textContent = DANKE[umarmt++ % DANKE.length];
+  $("zumGutschein").hidden = false;
+  if (umarmt===1) setTimeout(()=>wenden(true),900);
+}
+function loslassen(){ $("herz").classList.remove("halt"); ring.style.opacity=0; ring.style.strokeDashoffset=1; }
+function halten(t){
+  if (!start) return;
+  const f = Math.min(1,(performance.now()-start)/DAUER);
+  ring.style.opacity=1; ring.style.strokeDashoffset=1-f;
+  $("hz").style.scale = 1+f*.16;
+  f<1 ? requestAnimationFrame(halten) : umarmung();
+}
+$("herz").addEventListener("pointerdown", e => { e.currentTarget.setPointerCapture(e.pointerId); voll=false; start=performance.now(); $("herz").classList.add("halt"); $("hinweis").textContent="Nicht loslassen …"; navigator.vibrate?.(20); halten(); });
+for (const n of ["pointerup","pointercancel"]) $("herz").addEventListener(n, () => {
+  $("hz").style.scale=1;
+  if (!start) return;
+  start=0; loslassen(); herzen(5,110); $("hinweis").textContent="Ein bisschen länger festhalten!";
+});
+$("herz").addEventListener("contextmenu", e=>e.preventDefault());
+$("herz").addEventListener("click", e => { if (e.detail===0 && !e.pointerType) umarmung(); });
+
+function wenden(um){ $("dreh").classList.toggle("um",um); $("vorn").inert=um; $("hinten").inert=!um; }
+$("zumGutschein").onclick=()=>wenden(true); $("zurueck").onclick=()=>wenden(false);
+
+zeigen(); masse(); addEventListener("resize",masse);
+if (!RUHIG) requestAnimationFrame(lauf);
+setInterval(zeigen,30000); document.addEventListener("visibilitychange",zeigen);
+</script>
+</body>
+</html>
